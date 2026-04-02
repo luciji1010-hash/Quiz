@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>University Fest Quiz</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:20px; background:#f5f5f5; }
+  .container { max-width: 900px; margin:auto; background:white; padding:20px; border-radius:12px; }
+  .question { margin:15px 0; padding:10px; border:1px solid #ddd; border-radius:8px; }
+  input[type=text], select { width:100%; padding:10px; margin:5px 0; }
+  button { padding:10px 16px; border:none; border-radius:8px; cursor:pointer; background:#4CAF50; color:white; font-size:16px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>University Fest Quiz</h1>
+
+  <div id="userForm">
+    <input type="text" id="name" placeholder="Name">
+    <input type="text" id="id" placeholder="ID">
+    <input type="text" id="semester" placeholder="Semester">
+    <input type="text" id="department" placeholder="Department">
+    <button onclick="startQuiz()">Start Quiz</button>
+  </div>
+
+  <div id="quizArea" style="display:none;">
+    <div id="timer" style="font-weight:bold; font-size:18px; margin-bottom:10px;">Time: 03:00</div>
+    <div id="questions"></div>
+    <button onclick="submitQuiz()">Submit Quiz</button>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  // ---------------- FIREBASE CONFIG ----------------
+  const firebaseConfig = {
+  apiKey: "AIzaSyDtKNW4Br_4Z1rhAKq_N9LbonBaEApwe44",
+  authDomain: "universityquiz.firebaseapp.com",
+  databaseURL: "https://universityquiz-default-rtdb.firebaseio.com",
+  projectId: "universityquiz",
+  storageBucket: "universityquiz.firebasestorage.app",
+  messagingSenderId: "914301217709",
+  appId: "1:914301217709:web:a0daa254b359088fbb8f24"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+  // -------------------------------------------------
+
+  // ---------------- QUIZ DATA ----------------
+  const allQuestions = [
+    {q:"Economics is best defined as:", options:["Study of money and banking","Study of government policies","Study of how societies allocate scarce resources","Study of stock markets"], answer:2},
+    {q:"The relationship between engineering and economics mainly lies in:", options:["Political decision making","Efficient resource utilization","Social welfare policies","Environmental laws"], answer:1},
+    {q:"The fundamental cause of choice problem in economics is:", options:["Unlimited wants","Scarcity of resources","Inefficient policies","Government regulations"], answer:1},
+    {q:"Which of the following is NOT a basic economic problem?", options:["What to produce","How to produce","Where to produce","For whom to produce"], answer:2},
+    {q:"Opportunity cost is defined as:", options:["The cost of all alternatives","The next best alternative forgone","The cheapest good available","The difference between cost and revenue"], answer:1},
+    {q:"PPC shows:", options:["The total demand of consumers","Possible combinations of two goods with available resources","Unlimited production possibilities","Only consumption choices"], answer:1},
+    {q:"Improvement in technology causes the PPC to:", options:["Shift outward","Remain unchanged","Tilt outward on one axis","Collapse to a point"], answer:0},
+    {q:"The law of demand states:", options:["Price and demand are positively related","Price and demand are unrelated","Price and demand are negatively related","Demand is constant at all prices"], answer:2},
+    {q:"The law of supply shows a relationship between price and supply:", options:["Negative","Positive","Constant","Irrelevant"], answer:1},
+    {q:"If Qd = 20 - 5P and Qs = 5P, the equilibrium price is:", options:["1","2","3","4"], answer:1}
+  ];
+
+  let quizQuestions = [];
+  let timer;
+  let timeLeft = 180; // 3 minutes
+
+  function startQuiz(){
+    const name = document.getElementById("name").value.trim();
+    const id = document.getElementById("id").value.trim();
+    if(!name || !id){ alert("Please enter Name and ID"); return; }
+
+    document.getElementById("userForm").style.display="none";
+    document.getElementById("quizArea").style.display="block";
+
+    // Pick 10 random questions
+    quizQuestions = [...allQuestions].sort(()=>0.5-Math.random()).slice(0,10);
+    displayQuestions();
+    startTimer();
+  }
+
+  function displayQuestions(){
+    const container = document.getElementById("questions");
+    container.innerHTML = "";
+    quizQuestions.forEach((q,i)=>{
+      let html = `<div class="question"><strong>${i+1}. ${q.q}</strong><br>`;
+      q.options.forEach((opt,j)=>{
+        html += `<label><input type="radio" name="q${i}" value="${j}"> ${opt}</label><br>`;
+      });
+      html += `</div>`;
+      container.innerHTML += html;
+    });
+  }
+
+  function startTimer(){
+    timer = setInterval(()=>{
+      timeLeft--;
+      let min = String(Math.floor(timeLeft/60)).padStart(2,"0");
+      let sec = String(timeLeft%60).padStart(2,"0");
+      document.getElementById("timer").innerText = `Time: ${min}:${sec}`;
+      if(timeLeft<=0){
+        clearInterval(timer);
+        submitQuiz();
+      }
+    },1000);
+  }
+
+  function submitQuiz(){
+    clearInterval(timer);
+    let score = 0;
+    quizQuestions.forEach((q,i)=>{
+      const selected = document.querySelector(`input[name=q${i}]:checked`);
+      if(selected){
+        if(parseInt(selected.value) === q.answer) score +=1;
+        else score -=0.5;
+      }
+    });
+
+    const name = document.getElementById("name").value.trim();
+    const id = document.getElementById("id").value.trim();
+    const semester = document.getElementById("semester").value.trim();
+    const department = document.getElementById("department").value.trim();
+
+    // Push to Firebase
+    db.ref("scores").push({name,id,semester,department,score, timestamp: Date.now()})
+      .then(()=>alert(`Quiz submitted! Your score: ${score}`))
+      .catch(err=>alert("Error submitting: "+err));
+
+    document.getElementById("quizArea").style.display="none";
+    document.getElementById("userForm").style.display="block";
+    timeLeft=180; // reset timer
+  }
+</script>
+</body>
+</html>

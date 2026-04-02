@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Leaderboard</title>
+<style>
+  body { font-family: Arial; margin:20px; background:#f5f5f5; }
+  .container { max-width:900px; margin:auto; background:white; padding:20px; border-radius:12px; }
+  table { width:100%; border-collapse: collapse; margin-top:20px; }
+  th, td { border:1px solid #ddd; padding:10px; text-align:left; }
+  th { background:#4CAF50; color:white; }
+  tr:nth-child(even) { background:#f2f2f2; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Live Leaderboard</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>ID</th>
+        <th>Semester</th>
+        <th>Department</th>
+        <th>Score</th>
+      </tr>
+    </thead>
+    <tbody id="leaderboardBody">
+      <tr><td colspan="5" style="text-align:center;">Waiting for participants...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+  // ---------------- FIREBASE CONFIG ----------------
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  // -------------------------------------------------
+
+  const tbody = document.getElementById("leaderboardBody");
+
+  // Listen to all scores
+  db.ref("scores").on("value", snapshot => {
+    const data = [];
+    snapshot.forEach(child => {
+      data.push(child.val());
+    });
+
+    // Sort by score descending
+    data.sort((a, b) => b.score - a.score);
+
+    // Build table rows
+    tbody.innerHTML = "";
+    if(data.length === 0){
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No participants yet</td></tr>`;
+      return;
+    }
+
+    data.forEach(d => {
+      tbody.innerHTML += `<tr>
+        <td>${d.name}</td>
+        <td>${d.id}</td>
+        <td>${d.semester}</td>
+        <td>${d.department}</td>
+        <td>${d.score}</td>
+      </tr>`;
+    });
+  });
+</script>
+</body>
+</html>
